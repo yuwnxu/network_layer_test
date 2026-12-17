@@ -1,8 +1,6 @@
-export 'src/api_config.dart';
-export 'src/api_client.dart';
-export 'src/http_api_client.dart';
-export 'src/api_exception.dart';
-export 'src/models.dart';
-export 'src/auth_api.dart';
-export 'src/profile_api.dart';
-export 'src/game_api.dart';
+export 'data/api_client.dart';
+export 'data/api_exception.dart';
+export 'data/models.dart';
+export 'data/auth_api.dart';
+export 'data/profile_api.dart';
+export 'data/game_api.dart';

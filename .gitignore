@@ -1,3 +1,7 @@
 .dart_tool/
 .packages
 coverage/
+
+# Локальные файлы интерфейса Swagger (можно скачать один раз).
+training/swagger-ui.css
+training/swagger-ui-bundle.js
