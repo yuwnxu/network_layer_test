@@ -1,24 +1,19 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:network_layer/network_layer.dart';
-import 'package:logger/logger.dart';
 
+// Проверка сетевого слоя с запущенным учебным сервером.
 Future<void> main() async {
-  // Учебный ответ вместо настоящего сервера.
-  final mock = MockClient((request) async {
-    return http.Response.bytes(utf8.encode(jsonEncode({
-      'id': '123', 'name': 'Анна', 'email': 'anna@example.com'
-    })), 200, headers: {'content-type': 'application/json; charset=utf-8'});
-  });
-  ApiClient client = HttpApiClient(
-      const ApiConfig(baseUrl: 'https://test.example'), client: mock);
+  ApiClient client = HttpApiClient('http://127.0.0.1:8080');
+  AuthApi auth = AuthApiImpl(client);
   ProfileApi profile = ProfileApiImpl(client);
+  GameApi games = GameApiImpl(client);
+
   try {
-    var user = await profile.getProfile('123');
-    print('Пользователь: ${user.name}, ${user.email}');
-  } on ApiException catch (error) {
-    Logger().e('[Example]: Ошибка — ${error.runtimeType}', error: error.message);
+    var result = await auth.login('anna@example.com', 'test-password');
+    var user = await profile.getProfile(result.user.id);
+    var list = await games.getGames();
+    print('Профиль: ${user.name}, ${user.email}');
+    print('Количество игр: ${list.length}');
+    await auth.logout();
   } finally {
     client.close();
   }

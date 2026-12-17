@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Combat — учебный Swagger</title>
+  <link rel="stylesheet" href="/swagger-ui.css">
+</head>
+<body>
+  <div id="swagger-ui">
+    Загрузка Swagger UI. Если интерфейс не открылся, скачай локальные файлы
+    командой из README. <a href="/openapi.json">Спецификация OpenAPI</a>
+  </div>
+  <script src="/swagger-ui-bundle.js"></script>
+  <script>
+    if (window.SwaggerUIBundle) {
+      SwaggerUIBundle({
+        url: '/openapi.json',
+        dom_id: '#swagger-ui',
+        deepLinking: true,
+        validatorUrl: null,
+        persistAuthorization: false
+      });
+    }
+  </script>
+</body>
+</html>

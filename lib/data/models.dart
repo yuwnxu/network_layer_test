@@ -1,6 +1,6 @@
 // Модель пользователя, полученного от сервера.
-// Автор создания: 1 (учебный пример)
-// Дата создания: 11-12-2026
+// Дата создания: 17-12-2026
+// Автор создания: 1
 class UserDto {
   final String id;
   final String name;
@@ -8,7 +8,7 @@ class UserDto {
 
   const UserDto(this.id, this.name, this.email);
 
-  /// Создаёт пользователя из JSON [json].
+  // Создаёт пользователя из JSON [json].
   factory UserDto.fromJson(Map<String, dynamic> json) {
     return UserDto(json['id'] as String, json['name'] as String,
         json['email'] as String);
@@ -16,15 +16,15 @@ class UserDto {
 }
 
 // Ответ авторизации или регистрации.
-// Автор создания: 1 (учебный пример)
-// Дата создания: 11-12-2026
+// Дата создания: 17-12-2026
+// Автор создания: 1
 class AuthResultDto {
   final String token;
   final UserDto user;
 
   const AuthResultDto(this.token, this.user);
 
-  /// Создаёт результат авторизации из JSON [json].
+  // Создаёт результат авторизации из JSON [json].
   factory AuthResultDto.fromJson(Map<String, dynamic> json) {
     return AuthResultDto(json['token'] as String,
         UserDto.fromJson(json['user'] as Map<String, dynamic>));
@@ -32,8 +32,8 @@ class AuthResultDto {
 }
 
 // Модель игры.
-// Автор создания: 1 (учебный пример)
-// Дата создания: 11-12-2026
+// Дата создания: 17-12-2026
+// Автор создания: 1
 class GameDto {
   final String id;
   final String title;
@@ -42,7 +42,7 @@ class GameDto {
 
   const GameDto(this.id, this.title, this.category, this.startAt);
 
-  /// Создаёт игру из JSON [json].
+  // Создаёт игру из JSON [json].
   factory GameDto.fromJson(Map<String, dynamic> json) {
     return GameDto(json['id'] as String, json['title'] as String,
         json['category'] as String, DateTime.parse(json['startAt'] as String));
@@ -50,8 +50,8 @@ class GameDto {
 }
 
 // Модель статистики игрока.
-// Автор создания: 1 (учебный пример)
-// Дата создания: 11-12-2026
+// Дата создания: 17-12-2026
+// Автор создания: 1
 class StatsDto {
   final int earnings;
   final int imageWins;
@@ -60,7 +60,7 @@ class StatsDto {
 
   const StatsDto(this.earnings, this.imageWins, this.circleWins, this.scheduledGames);
 
-  /// Создаёт статистику из JSON [json].
+  // Создаёт статистику из JSON [json].
   factory StatsDto.fromJson(Map<String, dynamic> json) {
     return StatsDto(json['earnings'] as int, json['imageWins'] as int,
         json['circleWins'] as int, json['scheduledGames'] as int);

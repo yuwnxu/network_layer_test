@@ -1,26 +1,25 @@
 import 'api_client.dart';
 import 'models.dart';
-import 'response_parser.dart';
 
 // Абстракция работы с играми.
-// Автор создания: 1 (учебный пример)
-// Дата создания: 11-12-2026
-abstract interface class GameApi {
-  /// Создаёт игру по названию, категории и дате, возвращает модель.
+// Дата создания: 17-12-2026
+// Автор создания: 1
+abstract class GameApi {
+  // Создаёт игру по названию, категории и дате, возвращает модель.
   Future<GameDto> createGame(String title, String category, DateTime startAt);
-  /// Возвращает список игр.
+  // Возвращает список игр.
   Future<List<GameDto>> getGames();
-  /// Возвращает информацию об игре по [id].
+  // Возвращает информацию об игре по [id].
   Future<GameDto> getGame(String id);
-  /// Подключается к игре по [id] и возвращает обновлённую модель.
+  // Подключается к игре по [id] и возвращает обновлённую модель.
   Future<GameDto> joinGame(String id);
-  /// Сохраняет результат игры: очки [score] и время [seconds].
+  // Сохраняет результат игры: очки [score] и время [seconds].
   Future<void> saveResult(String id, int score, int seconds);
 }
 
 // Реализация запросов игр.
-// Автор создания: 1 (учебный пример)
-// Дата создания: 11-12-2026
+// Дата создания: 17-12-2026
+// Автор создания: 1
 class GameApiImpl implements GameApi {
   final ApiClient client;
   GameApiImpl(this.client);
@@ -28,7 +27,7 @@ class GameApiImpl implements GameApi {
   @override
   Future<GameDto> createGame(String title, String category, DateTime startAt) {
     return client.request<GameDto>('POST', '/games',
-        (data) => ResponseParser.object(data, GameDto.fromJson),
+        (data) => GameDto.fromJson(data),
         body: {'title': title, 'category': category,
           'startAt': startAt.toUtc().toIso8601String()});
   }
@@ -36,19 +35,19 @@ class GameApiImpl implements GameApi {
   @override
   Future<List<GameDto>> getGames() {
     return client.request<List<GameDto>>('GET', '/games',
-        (data) => ResponseParser.list(data, GameDto.fromJson));
+        (data) => (data as List).map((item) => GameDto.fromJson(item)).toList());
   }
 
   @override
   Future<GameDto> getGame(String id) {
     return client.request<GameDto>('GET', '/games/${Uri.encodeComponent(id)}',
-        (data) => ResponseParser.object(data, GameDto.fromJson));
+        (data) => GameDto.fromJson(data));
   }
 
   @override
   Future<GameDto> joinGame(String id) {
     return client.request<GameDto>('POST', '/games/${Uri.encodeComponent(id)}/join',
-        (data) => ResponseParser.object(data, GameDto.fromJson));
+        (data) => GameDto.fromJson(data));
   }
 
   @override
