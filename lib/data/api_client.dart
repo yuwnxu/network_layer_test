@@ -1,93 +1,109 @@
+// Сетевой клиент
+// Автор создания: 1
+// Дата создания: 17-12-2026
+// Изменено: 22-12-2026
+
 import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:logger/logger.dart';
 import 'api_exception.dart';
 
-// Абстракция сетевого клиента
-// Дата создания: 17-12-2026
+// HTTP-клиент для отправки запросов, авторизации и обработки ошибок
 // Автор создания: 1
-
-abstract class ApiClient {
-  // Отправляет запрос по method и path, передаёт body и возвращает результат parse.
-  Future<T> request<T>(String method, String path, T Function(dynamic) parse,
-      {Map<String, dynamic>? body});
-
-  // Сохраняет токен для следующих запросов; null удаляет токен.
-  void setToken(String? token);
-
-  // Закрывает сетевой клиент.
-  void close();
-}
-
-// HTTP-клиент: отправка запросов, логирование и обработка ошибок
 // Дата создания: 17-12-2026
-// Автор создания: 1
-
-class HttpApiClient implements ApiClient {
-  final String baseUrl;
-  final http.Client _client;
+class ApiClient {
+  final String baseUrl; // Базовый адрес сервера
+  final http.Client _client; // HTTP-клиент (можно заменить в тестах)
   final Logger _log = Logger(printer: SimplePrinter(), level: Level.debug);
-  String? _token;
+  String? _token; // Токен авторизации
 
-  HttpApiClient(this.baseUrl, {http.Client? client})
+  ApiClient(this.baseUrl, {http.Client? client})
       : _client = client ?? http.Client();
 
-  @override
+  // Установка или удаление токена
   void setToken(String? token) {
     _token = token;
   }
 
-  @override
-  Future<T> request<T>(String method, String path, T Function(dynamic) parse,
-      {Map<String, dynamic>? body}) async {
-    _log.i('[HttpApiClient]: Запрос — $method $path');
+  // Формирование заголовков запроса
+  Map<String, String> getHeaders() {
+    var headers = {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Accept': 'application/json',
+    };
+
+    if (_token != null) {
+      headers['Authorization'] = 'Bearer $_token';
+    }
+
+    return headers;
+  }
+
+  // Преобразование адреса запроса в объект Uri
+  Uri getUrl(String path) {
+    return Uri.parse('$baseUrl$path');
+  }
+
+  // Проверка успешности ответа сервера
+  void checkResponse(http.Response response) {
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException('Ошибка сервера: ${response.statusCode}',
+          statusCode: response.statusCode);
+    }
+  }
+
+  // Отправка GET-запроса
+  Future<http.Response> get(String path) async {
+    return await _send('GET', path);
+  }
+
+  // Отправка POST-запроса
+  Future<http.Response> post(String path, Map<String, dynamic> body) async {
+    return await _send('POST', path, body);
+  }
+
+  // Отправка PUT-запроса
+  Future<http.Response> put(String path, Map<String, dynamic> body) async {
+    return await _send('PUT', path, body);
+  }
+
+  // Общая отправка запроса, проверка ответа и логирование
+  Future<http.Response> _send(String method, String path,
+      [Map<String, dynamic>? body]) async {
+    _log.i('[ApiClient]: Запрос — $method $path');
     try {
-      // Создаём HTTP-запрос и добавляем JSON-заголовки и токен.
-      var request = http.Request(method, Uri.parse('$baseUrl$path'));
-      request.headers['Content-Type'] = 'application/json; charset=utf-8';
-      request.headers['Accept'] = 'application/json';
-      if (_token != null) {
-        request.headers['Authorization'] = 'Bearer $_token';
-      }
+      // Формируем HTTP-запрос с заголовками и JSON-телом.
+      var request = http.Request(method, getUrl(path));
+      request.headers.addAll(getHeaders());
       if (body != null) {
         request.body = jsonEncode(body);
       }
 
-      // Отправляем запрос и проверяем код ответа.
+      // Ждём полный ответ не более 15 секунд.
       var response = await _client.send(request)
           .then(http.Response.fromStream)
           .timeout(const Duration(seconds: 15));
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw ApiException('Ошибка сервера: ${response.statusCode}',
-            statusCode: response.statusCode);
-      }
 
-      // В ответе 204 нет JSON; остальные ответы преобразуем в модель.
-      var data = response.bodyBytes.isEmpty
-          ? null
-          : jsonDecode(utf8.decode(response.bodyBytes));
-      var result = parse(data);
-      _log.d('[HttpApiClient]: Ответ — ${response.statusCode} $path');
-      return result;
+      checkResponse(response);
+      _log.d('[ApiClient]: Ответ — ${response.statusCode} $path');
+      return response;
     } catch (error) {
-      // Все ошибки преобразуем в один понятный тип.
-      ApiException failure;
+      // Преобразуем сетевые исключения в понятную ошибку.
+      var failure = ApiException('Не удалось выполнить запрос');
       if (error is ApiException) {
         failure = error;
-      } else if (error is http.ClientException) {
-        failure = ApiException('Нет соединения с сервером');
       } else if (error is TimeoutException) {
         failure = ApiException('Превышено время ожидания');
-      } else {
-        failure = ApiException('Не удалось обработать ответ сервера');
+      } else if (error is http.ClientException) {
+        failure = ApiException('Нет соединения с сервером');
       }
-      _log.e('[HttpApiClient]: Ошибка — $method $path: ${failure.message} (${error.runtimeType})');
+      _log.e('[ApiClient]: Ошибка — $method $path: ${failure.message} (${error.runtimeType})');
       throw failure;
     }
   }
 
-  @override
+  // Закрытие HTTP-клиента
   void close() {
     _client.close();
   }

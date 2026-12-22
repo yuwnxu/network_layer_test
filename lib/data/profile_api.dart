@@ -1,41 +1,50 @@
+// API профиля
+// Автор создания: 1
+// Дата создания: 17-12-2026
+// Изменено: 22-12-2026
+
+import 'dart:convert';
 import 'api_client.dart';
 import 'models.dart';
 
-// Абстракция работы с профилем.
-// Дата создания: 17-12-2026
+// Класс для взаимодействия с профилем пользователя
 // Автор создания: 1
-abstract class ProfileApi {
-  // Возвращает профиль пользователя по [id].
-  Future<UserDto> getProfile(String id);
-  // Обновляет имя и email профиля и возвращает обновлённую модель.
-  Future<UserDto> updateProfile(String id, String name, String email);
-  // Возвращает статистику пользователя по [id].
-  Future<StatsDto> getStats(String id);
-}
-
-// Реализация запросов профиля.
 // Дата создания: 17-12-2026
-// Автор создания: 1
-class ProfileApiImpl implements ProfileApi {
-  final ApiClient client;
-  ProfileApiImpl(this.client);
+class ProfileApi {
+  final ApiClient client; // Сетевой клиент
 
-  @override
-  Future<UserDto> getProfile(String id) {
-    return client.request<UserDto>('GET', '/users/${Uri.encodeComponent(id)}',
-        (data) => UserDto.fromJson(data));
+  ProfileApi(this.client);
+
+  // Получение профиля пользователя
+  Future<UserDto> getProfile(String id) async {
+    var response = await client.get('/users/${Uri.encodeComponent(id)}');
+
+    var json = jsonDecode(response.body) as Map<String, dynamic>;
+    var result = UserDto.fromJson(json);
+
+    return result;
   }
 
-  @override
-  Future<UserDto> updateProfile(String id, String name, String email) {
-    return client.request<UserDto>('PUT', '/users/${Uri.encodeComponent(id)}',
-        (data) => UserDto.fromJson(data),
-        body: {'name': name, 'email': email});
+  // Обновление профиля пользователя
+  Future<UserDto> updateProfile(String id, String name, String email) async {
+    var response = await client.put('/users/${Uri.encodeComponent(id)}', {
+      'name': name,
+      'email': email,
+    });
+
+    var json = jsonDecode(response.body) as Map<String, dynamic>;
+    var result = UserDto.fromJson(json);
+
+    return result;
   }
 
-  @override
-  Future<StatsDto> getStats(String id) {
-    return client.request<StatsDto>('GET', '/users/${Uri.encodeComponent(id)}/statistics',
-        (data) => StatsDto.fromJson(data));
+  // Получение статистики пользователя
+  Future<StatsDto> getStats(String id) async {
+    var response = await client.get('/users/${Uri.encodeComponent(id)}/statistics');
+
+    var json = jsonDecode(response.body) as Map<String, dynamic>;
+    var result = StatsDto.fromJson(json);
+
+    return result;
   }
 }

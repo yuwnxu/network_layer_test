@@ -1,58 +1,73 @@
+// API игр
+// Автор создания: 1
+// Дата создания: 17-12-2026
+// Изменено: 22-12-2026
+
+import 'dart:convert';
 import 'api_client.dart';
 import 'models.dart';
 
-// Абстракция работы с играми.
-// Дата создания: 17-12-2026
+// Класс для взаимодействия с играми
 // Автор создания: 1
-abstract class GameApi {
-  // Создаёт игру по названию, категории и дате, возвращает модель.
-  Future<GameDto> createGame(String title, String category, DateTime startAt);
-  // Возвращает список игр.
-  Future<List<GameDto>> getGames();
-  // Возвращает информацию об игре по [id].
-  Future<GameDto> getGame(String id);
-  // Подключается к игре по [id] и возвращает обновлённую модель.
-  Future<GameDto> joinGame(String id);
-  // Сохраняет результат игры: очки [score] и время [seconds].
-  Future<void> saveResult(String id, int score, int seconds);
-}
-
-// Реализация запросов игр.
 // Дата создания: 17-12-2026
-// Автор создания: 1
-class GameApiImpl implements GameApi {
-  final ApiClient client;
-  GameApiImpl(this.client);
+class GameApi {
+  final ApiClient client; // Сетевой клиент
 
-  @override
-  Future<GameDto> createGame(String title, String category, DateTime startAt) {
-    return client.request<GameDto>('POST', '/games',
-        (data) => GameDto.fromJson(data),
-        body: {'title': title, 'category': category,
-          'startAt': startAt.toUtc().toIso8601String()});
+  GameApi(this.client);
+
+  // Создание новой игры (startAt — строка даты в формате ISO 8601)
+  Future<GameDto> createGame(String title, String category, String startAt) async {
+    var response = await client.post('/games', {
+      'title': title,
+      'category': category,
+      'startAt': startAt,
+    });
+
+    var json = jsonDecode(response.body) as Map<String, dynamic>;
+    var result = GameDto.fromJson(json);
+
+    return result;
   }
 
-  @override
-  Future<List<GameDto>> getGames() {
-    return client.request<List<GameDto>>('GET', '/games',
-        (data) => (data as List).map((item) => GameDto.fromJson(item)).toList());
+  // Получение списка игр
+  Future<List<GameDto>> getGames() async {
+    var response = await client.get('/games');
+    var json = jsonDecode(response.body) as List;
+    var result = <GameDto>[];
+
+    // Преобразуем каждый JSON-объект в модель игры.
+    for (var item in json) {
+      result.add(GameDto.fromJson(item as Map<String, dynamic>));
+    }
+
+    return result;
   }
 
-  @override
-  Future<GameDto> getGame(String id) {
-    return client.request<GameDto>('GET', '/games/${Uri.encodeComponent(id)}',
-        (data) => GameDto.fromJson(data));
+  // Получение игры по идентификатору
+  Future<GameDto> getGame(String id) async {
+    var response = await client.get('/games/${Uri.encodeComponent(id)}');
+
+    var json = jsonDecode(response.body) as Map<String, dynamic>;
+    var result = GameDto.fromJson(json);
+
+    return result;
   }
 
-  @override
-  Future<GameDto> joinGame(String id) {
-    return client.request<GameDto>('POST', '/games/${Uri.encodeComponent(id)}/join',
-        (data) => GameDto.fromJson(data));
+  // Подключение к игре
+  Future<GameDto> joinGame(String id) async {
+    var response = await client.post('/games/${Uri.encodeComponent(id)}/join', {});
+
+    var json = jsonDecode(response.body) as Map<String, dynamic>;
+    var result = GameDto.fromJson(json);
+
+    return result;
   }
 
-  @override
-  Future<void> saveResult(String id, int score, int seconds) {
-    return client.request<void>('POST', '/games/${Uri.encodeComponent(id)}/result',
-        (data) {}, body: {'score': score, 'seconds': seconds});
+  // Сохранение результата игры
+  Future<void> saveResult(String id, int score, int seconds) async {
+    await client.post('/games/${Uri.encodeComponent(id)}/result', {
+      'score': score,
+      'seconds': seconds,
+    });
   }
 }

@@ -1,46 +1,52 @@
+// API авторизации
+// Автор создания: 1
+// Дата создания: 17-12-2026
+// Изменено: 22-12-2026
+
+import 'dart:convert';
 import 'api_client.dart';
 import 'models.dart';
 
-// Абстракция авторизации.
-// Дата создания: 17-12-2026
+// Класс для авторизации, регистрации и выхода из аккаунта
 // Автор создания: 1
-abstract class AuthApi {
-  // Авторизует по [email] и [password], возвращает токен и пользователя.
-  Future<AuthResultDto> login(String email, String password);
-  // Регистрирует пользователя и возвращает токен и профиль.
-  Future<AuthResultDto> register(String name, String email, String password);
-  // Завершает текущую сессию.
-  Future<void> logout();
-}
-
-// Реализация запросов авторизации.
 // Дата создания: 17-12-2026
-// Автор создания: 1
-class AuthApiImpl implements AuthApi {
-  final ApiClient client;
-  AuthApiImpl(this.client);
+class AuthApi {
+  final ApiClient client; // Сетевой клиент
 
-  @override
+  AuthApi(this.client);
+
+  // Авторизация пользователя
   Future<AuthResultDto> login(String email, String password) async {
-    var result = await client.request<AuthResultDto>('POST', '/auth/login',
-        (data) => AuthResultDto.fromJson(data),
-        body: {'email': email, 'password': password});
+    var response = await client.post('/auth/login', {
+      'email': email,
+      'password': password,
+    });
+
+    var json = jsonDecode(response.body) as Map<String, dynamic>;
+    var result = AuthResultDto.fromJson(json);
     client.setToken(result.token);
+
     return result;
   }
 
-  @override
+  // Регистрация пользователя
   Future<AuthResultDto> register(String name, String email, String password) async {
-    var result = await client.request<AuthResultDto>('POST', '/auth/register',
-        (data) => AuthResultDto.fromJson(data),
-        body: {'name': name, 'email': email, 'password': password});
+    var response = await client.post('/auth/register', {
+      'name': name,
+      'email': email,
+      'password': password,
+    });
+
+    var json = jsonDecode(response.body) as Map<String, dynamic>;
+    var result = AuthResultDto.fromJson(json);
     client.setToken(result.token);
+
     return result;
   }
 
-  @override
+  // Выход из аккаунта
   Future<void> logout() async {
-    await client.request<void>('POST', '/auth/logout', (data) {});
+    await client.post('/auth/logout', {});
     client.setToken(null);
   }
 }
