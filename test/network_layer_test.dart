@@ -26,8 +26,8 @@ void main() {
         headers: {'content-type': 'application/json; charset=utf-8'},
       );
     });
-    final client = HttpApiClient(
-      const ApiConfig(baseUrl: 'https://test.example'), client: mock,
+    final client = ApiClient(
+      'https://test.example', client: mock,
     );
     addTearDown(client.close);
     return client;
@@ -41,7 +41,8 @@ void main() {
   }
 
   test('1. Авторизация', () async {
-    final api = AuthApiImpl(mockApi(authJson));
+    final client = mockApi(authJson);
+    AuthApi api = AuthApi(client);
     final result = await api.login('anna@example.com', 'test-password');
     expect(result.token, 'test-token');
     expect(result.user.id, '123');
@@ -49,10 +50,12 @@ void main() {
     expect(jsonDecode(captured.body), {
       'email': 'anna@example.com', 'password': 'test-password'
     });
+    await client.get('/check');
+    expect(captured.headers['authorization'], 'Bearer test-token');
   });
 
   test('2. Регистрация', () async {
-    final api = AuthApiImpl(mockApi(authJson, status: 201));
+    AuthApi api = AuthApi(mockApi(authJson, status: 201));
     final result = await api.register('Анна', 'anna@example.com', 'test-password');
     expect(result.user.name, 'Анна');
     expect(result.token, 'test-token');
@@ -63,7 +66,7 @@ void main() {
   });
 
   test('3. Изменение профиля', () async {
-    final api = ProfileApiImpl(mockApi(userJson));
+    ProfileApi api = ProfileApi(mockApi(userJson));
     final user = await api.updateProfile('123', 'Анна', 'anna@example.com');
     expect(user.name, 'Анна');
     checkRequest('PUT', '/users/123');
@@ -75,7 +78,7 @@ void main() {
   test('4. Получение профиля', () async {
     final client = mockApi(userJson);
     client.setToken('test-token');
-    final api = ProfileApiImpl(client);
+    ProfileApi api = ProfileApi(client);
     final user = await api.getProfile('123');
     expect(user.id, '123');
     expect(user.name, 'Анна');
@@ -87,28 +90,29 @@ void main() {
   test('5. Выход и очистка токена', () async {
     final client = mockApi(null, status: 204);
     client.setToken('test-token');
-    final api = AuthApiImpl(client);
+    AuthApi api = AuthApi(client);
     await api.logout();
     checkRequest('POST', '/auth/logout');
+    expect(jsonDecode(captured.body), {});
     expect(captured.headers['authorization'], 'Bearer test-token');
-    await client.request<void>('GET', '/check', (_) {});
+    await client.get('/check');
     expect(captured.headers['authorization'], isNull);
   });
 
   test('6. Создание игры', () async {
-    final api = GameApiImpl(mockApi(gameJson, status: 201));
-    final date = DateTime.parse('2026-12-11T12:00:00.000Z');
+    GameApi api = GameApi(mockApi(gameJson, status: 201));
+    final date = '2026-12-11T12:00:00.000Z';
     final game = await api.createGame('Combat', 'Image', date);
     expect(game.id, '42');
     expect(game.startAt, date);
     checkRequest('POST', '/games');
     expect(jsonDecode(captured.body), {
-      'title': 'Combat', 'category': 'Image', 'startAt': date.toIso8601String()
+      'title': 'Combat', 'category': 'Image', 'startAt': date
     });
   });
 
   test('7. Список игр', () async {
-    final api = GameApiImpl(mockApi([gameJson]));
+    GameApi api = GameApi(mockApi([gameJson]));
     final games = await api.getGames();
     expect(games.length, 1);
     expect(games.first.title, 'Combat');
@@ -116,7 +120,7 @@ void main() {
   });
 
   test('8. Информация об игре', () async {
-    final api = GameApiImpl(mockApi(gameJson));
+    GameApi api = GameApi(mockApi(gameJson));
     final game = await api.getGame('42');
     expect(game.id, '42');
     expect(game.category, 'Image');
@@ -124,14 +128,15 @@ void main() {
   });
 
   test('9. Подключение к игре', () async {
-    final api = GameApiImpl(mockApi(gameJson));
+    GameApi api = GameApi(mockApi(gameJson));
     final game = await api.joinGame('42');
     expect(game.id, '42');
     checkRequest('POST', '/games/42/join');
+    expect(jsonDecode(captured.body), {});
   });
 
   test('10. Статистика игрока', () async {
-    final api = ProfileApiImpl(mockApi(statsJson));
+    ProfileApi api = ProfileApi(mockApi(statsJson));
     final stats = await api.getStats('123');
     expect(stats.earnings, 100);
     expect(stats.circleWins, 2);
@@ -141,38 +146,37 @@ void main() {
   });
 
   test('11. Сохранение результата', () async {
-    final api = GameApiImpl(mockApi(null, status: 204));
+    GameApi api = GameApi(mockApi(null, status: 204));
     await api.saveResult('42', 100, 25);
     checkRequest('POST', '/games/42/result');
     expect(jsonDecode(captured.body), {'score': 100, 'seconds': 25});
   });
 
   test('Ошибка сервера 500', () async {
-    final api = ProfileApiImpl(mockApi({'message': 'Ошибка сервера'}, status: 500));
-    await expectLater(api.getProfile('123'), throwsA(isA<ServerException>()
+    ProfileApi api = ProfileApi(mockApi({'message': 'Ошибка сервера'}, status: 500));
+    await expectLater(api.getProfile('123'), throwsA(isA<ApiException>()
         .having((error) => error.statusCode, 'statusCode', 500)
-        .having((error) => error.message, 'message', 'Ошибка сервера')));
+        .having((error) => error.message, 'message', 'Ошибка сервера: 500')));
   });
 
   test('Нет соединения', () async {
-    final client = HttpApiClient(const ApiConfig(baseUrl: 'https://test.example'),
+    final client = ApiClient('https://test.example',
       client: MockClient((_) async => throw http.ClientException('offline')));
     addTearDown(client.close);
-    await expectLater(ProfileApiImpl(client).getProfile('123'),
-        throwsA(isA<NoInternetException>()));
+    await expectLater(ProfileApi(client).getProfile('123'),
+        throwsA(isA<ApiException>().having((e) => e.message, 'message', 'Нет соединения с сервером')));
   });
 
   test('Превышено время ожидания', () async {
-    final client = HttpApiClient(const ApiConfig(baseUrl: 'https://test.example',
-        timeout: Duration(milliseconds: 10)),
+    final client = ApiClient('https://test.example',
       client: MockClient((_) async => throw TimeoutException('timeout')));
     addTearDown(client.close);
-    await expectLater(ProfileApiImpl(client).getProfile('123'),
-        throwsA(isA<TimeoutApiException>()));
+    await expectLater(ProfileApi(client).getProfile('123'),
+        throwsA(isA<ApiException>().having((e) => e.message, 'message', 'Превышено время ожидания')));
   });
 
   test('Некорректная модель JSON', () async {
-    final api = ProfileApiImpl(mockApi({'id': '123'}));
-    await expectLater(api.getProfile('123'), throwsA(isA<ParseException>()));
+    ProfileApi api = ProfileApi(mockApi({'id': '123'}));
+    await expectLater(api.getProfile('123'), throwsA(isA<TypeError>()));
   });
 }
